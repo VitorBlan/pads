@@ -1,0 +1,82 @@
+EPIC: THE GAME
+
+Para jogar: extraia a pasta do .zip e dê dois cliques em JOGAR.html.
+Ele abre no navegador (Chrome ou Edge atualizado). Não precisa de internet.
+
+Na capa: Aperte Start ou Jogar começam a partida, Opções abre os ajustes e Sair fecha o jogo
+(se o navegador não deixar, é só fechar a aba). Enter também começa.
+
+Controles
+  W A S D ........ andar
+                   (na direção oposta, Pads se vira de costas com animação própria)
+  Shift (segure) . correr
+  Espaço ......... esquiva: impulso mágico para o lado de W, A, S ou D
+                   (sem direção, Pads pula para trás)
+  Mouse .......... olhar
+  Caps Lock ...... modo imersivo: esconde o mouse; aperte de novo para mostrar
+  Clique ......... raio
+  Botão direito .. escudo de teia (segure): aguenta 3 golpes; quebrado, volta em 5 s
+  1, 2, 3 ........ teia, aranha de luz, explosão
+  V .............. voar: Pads sobe no cajado, a qualquer momento do jogo; V de novo pousa
+                   no ar: W A S D guia, Shift acelera, segure o botão direito do mouse para subir
+                   e o esquerdo para descer (Espaço e C também servem)
+                   (para usar magia ou escudo, pouse; na água e em cima das casas não dá para pousar)
+  Q, R ........... poção de vida, poção de mana
+  E .............. interagir, atravessar portais
+  M .............. mapa: clique em qualquer lua para viajar até ela
+                   (não precisa acender o santuário antes)
+
+Missão: o canto de cima, à esquerda, mostra a missão e para onde ir. O destino é sempre dourado:
+coluna de luz no vale, marcador na tela com a distância, seta no minimapa e gota no mapa.
+As 8 luas perdidas são os losangos azuis do mapa: clique em um para ir até ela. Juntar todas
+deixa o voo mais rápido, com um rastro de luar.
+O jogo termina depois do urso, quando você volta e fala com Nyx: vem a cena final, os créditos
+(Espaço pula) e o botão Jogar de novo.
+Quando há mais de um objetivo, clique em um losango no mapa para ir a ele primeiro.
+
+Outras teclas
+  Esc ............ pausa e opções
+
+O jogo abre em tela cheia para Ctrl+W não fechar a aba (Chrome e Edge).
+Para sair da tela cheia: Esc > desmarque "Tela cheia".
+Se o Windows perguntar das teclas de aderência ao apertar Shift várias vezes,
+desligue em Configurações > Acessibilidade > Teclado.
+
+Dificuldade: Esc (ou Opções na capa) > Fácil, Normal ou Difícil. Muda na hora, até no meio da luta: a vida e a
+força dos inimigos e a pressa deles para atacar.
+Sons: tudo é feito por código. O volume em Esc (ou Opções na capa) vale para efeitos, ambiente e música.
+Chuva: Esc (ou Opções na capa) > marque ou desmarque "Chuva". Começa desligada e não forma poças.
+
+Se ficar lento: na capa, Opções > Gráficos > Leve.
+O modo Leve desliga os efeitos pesados: reflexo do céu e da baleia no lago, relevo fino, luz volumétrica,
+brilho (bloom), borrão de movimento e correção de cor.
+Para ver a velocidade do jogo: Esc > marque "Mostrar FPS" (quadros por segundo; 60 é o máximo, 30 dá para jogar).
+Para tirar só o borrão: Esc > desmarque "Borrão de movimento".
+O jogo não guarda o progresso: cada partida começa do início. Só os ajustes ficam guardados.
+
+O que tem na pasta
+  JOGAR.html ..... o jogo inteiro em um arquivo
+  codigo/ ........ o código para editar (as animações de Pads estão em
+                   src/025-pads-glb.js, o modelo, a corrida, as esquivas, o escudo e o lançar magia em codigo/modelo/maga/,
+                   efeitos em src/015-superficies.js e src/045-efeitos.js,
+                   grama e chão em src/035-chao.js, árvores em src/034-arvores.js,
+                   magia do vale em src/036-magia.js, capa em src/046-capa.js e template.html,
+                   ilha voadora (fundo de pedra e nuvens) em src/0365-ilha.js e o contorno dela em src/03-world.js,
+                   baleia espacial em src/037-baleia.js e o rastro dela em src/0365-rastro.js,
+                   lanternas, luzes práticas, vaga-lumes e instanciamento em src/038-luzes.js,
+                   voo no cajado em src/055-voo.js (velocidade e altura na constante VOO; a pose é voando() em src/025-pads-glb.js),
+                   chuva em src/0367-chuva.js,
+                   sons em src/0368-sons.js (cada som é uma receita da lista SONS),
+                   teia no céu em src/0368-teia.js, cena final, créditos e mensagem em src/06-final.js
+                   (os textos ficam em template.html),
+                   otimização (esconder o que não aparece, níveis de detalhe, sombra guardada)
+                   em src/0381-otimiza.js, modelos compactados em compacta.py e src/016-compacto.js,
+                   lobos e urso em src/039-animais.js)
+  imagens/ ....... a arte original e prints
+  CREDITOS.txt ... de onde vieram os modelos e texturas livres
+
+Pads usa o seu modelo 3D (maga_animada_2.glb) com as suas animações de
+caminhada, corrida, esquiva, escudo e lançar magia e os efeitos roxos, reduzido para rodar no navegador.
+Árvores: os quatro modelos de Vitu, reduzidos.
+Lobos e arbustos usam modelos e texturas livres (veja CREDITOS.txt).
+O vale, as construções e as outras criaturas são criados pelo código.

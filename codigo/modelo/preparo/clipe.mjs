@@ -1,0 +1,26 @@
+// Soma uma animação de outro GLB do mesmo esqueleto ao modelo já pronto, sem mexer nas malhas nem nos outros clipes.
+// uso, na pasta codigo/: node modelo/preparo/clipe.mjs arquivo.glb Nome_Do_Clipe [quadros]
+// O giro do esqueleto inteiro (nó Esqueleto) não vai para os ossos: vira a curva "giro", de 0 a 1, que o jogo usa para virar Pads.
+import fs from 'fs';
+const [, , F, NOME, NQ = '41'] = process.argv, D = 'modelo/maga/pads', b = fs.readFileSync(F), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), off = 28 + n, I = JSON.parse(fs.readFileSync(D + '.json')), Fq = +NQ;
+if (I.clipes[NOME]) throw Error(NOME + ' já está no modelo');
+const acc = i => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], k = { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type], st = v.byteStride || 4 * k, o = off + (v.byteOffset || 0) + (a.byteOffset || 0); if (a.componentType != 5126) throw Error('tipo'); return Array.from({ length: a.count }, (_, q) => Array.from({ length: k }, (_, c) => b.readFloatLE(o + q * st + c * 4))); };
+const A = j.animations.find(a => a.name == NOME), J = j.skins[0].joints, N = j.nodes, nb = J.length; if (nb != I.ossos.length || J.some((x, i) => N[x].name != I.ossos[i][0])) throw Error('esqueleto diferente');
+const dur = Math.max(...A.samplers.map(s => acc(s.input).at(-1)[0])), q = new Int16Array(Fq * nb * 4), t = new Int16Array(Fq * nb * 3); for (let k = 0; k < nb * Fq; k++) q[k * 4 + 3] = 32767;
+// valor no tempo x (os quadros-chave do arquivo não têm espaço igual entre si)
+const val = (T, V, x, rot) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] <= x) i++; const a = V[i], c = V[Math.min(i + 1, V.length - 1)], k = T.length < 2 ? 0 : Math.min(1, Math.max(0, (x - T[i][0]) / (T[i + 1][0] - T[i][0]))), s = rot && a.reduce((m, v, e) => m + v * c[e], 0) < 0 ? -1 : 1, r = a.map((v, e) => v * (1 - k) + s * c[e] * k), l = rot ? Math.hypot(...r) : 1; return r.map(v => v / l); };
+// nos clipes Voo_ o cajado sai da mão: guarda o lugar dele no espaço do modelo (e não no da mão), para o braço poder mudar sem levar o cajado junto
+const voo = NOME.startsWith('Voo_'); let caj = null, giro = null; const mag = Array(Fq).fill(1);
+for (const c of A.channels) { const s = A.samplers[c.sampler], T = acc(s.input), V = acc(s.output), k = J.indexOf(c.target.node), p = c.target.path, nome = N[c.target.node].name, r = N[c.target.node].translation || [0, 0, 0]; if (s.interpolation != 'LINEAR') throw Error(s.interpolation);
+  for (let f = 0; f < Fq; f++) { const v = val(T, V, f / (Fq - 1) * dur, p == 'rotation');
+    if (k < 0) { if (nome == 'Esqueleto' && p == 'rotation') (giro ??= [])[f] = 2 * Math.atan2(v[1], v[3]); else if (!f) console.log('fora do esqueleto, ignorado:', nome, p); }
+    else if (p == 'rotation') { const g = v[3] < 0 ? -1 : 1; for (let e = 0; e < 4; e++) q[(k * Fq + f) * 4 + e] = Math.round(g * v[e] * 32767); }
+    else if (p == 'translation' && voo && nome == 'Cajado') (caj ??= [])[f] = v;
+    else if (p == 'translation') for (let e = 0; e < 3; e++) { const d = v[e] - r[e]; if (Math.abs(d) > 1) throw Error('desloc'); t[(k * Fq + f) * 3 + e] = Math.round(d * 32767); }
+    else if (nome == 'Magia') mag[f] = +v[0].toFixed(3); } }
+if (voo) { const id = n => I.ossos.findIndex(o => o[0] == n), C = id('Cajado'), mq = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], gira = (g, v) => mq(mq(g, [...v, 0]), [-g[0], -g[1], -g[2], g[3]]).slice(0, 3); let ant = null;
+  for (let f = 0; f < Fq; f++) { const cad = []; for (let i = I.ossos[C][1]; i >= 0; i = I.ossos[i][1]) cad.unshift(i); let g = [0, 0, 0, 1], o = [0, 0, 0]; const Q = i => [0, 1, 2, 3].map(e => q[(i * Fq + f) * 4 + e] / 32767); for (const i of cad) { const r = I.ossos[i], v = gira(g, [0, 1, 2].map(e => r[2 + e] + t[(i * Fq + f) * 3 + e] / 32767)); o = o.map((x, e) => x + v[e]); g = mq(g, Q(i)); }
+    const v = gira(g, caj ? caj[f] : I.ossos[C].slice(2, 5)), R = o.map((x, e) => x + v[e]); let G = mq(g, Q(C)); const l = Math.hypot(...G) * (ant && ant.reduce((m, x, e) => m + x * G[e], 0) < 0 ? -1 : 1); G = G.map(x => x / l); ant = G; if (R.some(x => Math.abs(x) > 1)) throw Error('cajado longe'); for (let e = 0; e < 4; e++) q[(C * Fq + f) * 4 + e] = Math.round(G[e] * 32767); for (let e = 0; e < 3; e++) t[(C * Fq + f) * 3 + e] = Math.round(R[e] * 32767); if (f % Math.ceil(Fq / 12) == 0) console.log('cajado', f, R.map(x => +x.toFixed(3)), G.map(x => +x.toFixed(3))); } }
+let B = fs.readFileSync(D + '.bin'); const put = a => { B = Buffer.concat([B, Buffer.alloc((4 - B.length % 4) % 4)]); const o = B.length; B = Buffer.concat([B, Buffer.from(a.buffer)]); return o; };
+const C = I.clipes[NOME] = { quadros: Fq, dur, q: put(q), t: put(t), ...(voo && { caj: 1 }) }; I.mag[NOME] = mag; if (giro) { const g = giro.map(v => v > .1 ? v - 2 * Math.PI : v); C.giro = g.map(v => +(v / g.at(-1)).toFixed(4)); console.log('giro total', g.at(-1)); }
+fs.writeFileSync(D + '.bin', B); fs.writeFileSync(D + '.json', JSON.stringify(I)); console.log(NOME, dur, 'bytes', B.length, 'mag', Math.min(...mag), Math.max(...mag), JSON.stringify(C.giro));

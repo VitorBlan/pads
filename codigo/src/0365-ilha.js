@@ -1,0 +1,19 @@
+// ===== A ilha voadora: fundo de pedra e nuvens leves em volta da borda =====
+// O contorno da ilha está em bordaR(), em 03-world.js.
+Object.assign(World.prototype, {
+  ilha() {
+    const L = this.Q.rough, N = L ? 128 : 256, PR = [[-1.4, -.9], [.7, -1.5], [1.4, -4.5], [-1.5, -11], [-9, -21], [-26, -36], [-62, -56], [-120, -80], [-190, -104]], GR = 8, w = N / GR; // [quanto passa da borda, altura]
+    const pt = (i, j) => { const a = (i % N) / N * TAU, R = bordaR(Math.cos(a), Math.sin(a)), [dr, dy] = PR[j], f = Math.min(1, j / 4), n = noise2(Math.cos(a) * 34 + j * 3.1, Math.sin(a) * 34 - j * 1.7), m = noise2(Math.cos(a) * 11 + 4, Math.sin(a) * 11 + j * .4), r = Math.max(10, R + dr + (n * 3.4 + m * 5) * f), x = Math.cos(a) * r, z = Math.sin(a) * r + ILHA.z, e = R - 1; return [x, terrainH(Math.cos(a) * Math.min(r, e), Math.sin(a) * Math.min(r, e) + ILHA.z) * (1 - Math.max(0, j - 3) / 6) + dy * (1 + m * .45 * f) + n * 1.6 * f, z]; };
+    for (let s = 0; s < GR; s++) { // em fatias, para só desenhar as que aparecem
+      const P = [], C = [], I = []; for (let j = 0; j < PR.length; j++) for (let i = 0; i <= w; i++) { P.push(...pt(s * w + i, j)); const k = 1 - j * .045; C.push(.95 * k, .88 * k, 1.02 * k); }
+      for (let j = 0; j < PR.length - 1; j++) for (let i = 0; i < w; i++) { const k = j * (w + 1) + i, q = k + w + 1; I.push(k, k + 1, q, k + 1, q + 1, q); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.rockM); m.name = 'fundo'; this.scene.add(m);
+    }
+    // nuvens leves: um desenho só, manchas macias que andam devagar em volta da ilha
+    const n = L ? 70 : 150, R = rng(2024), q = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1), o = new Float32Array(n * 4), o2 = new Float32Array(n * 2); q.setAttribute('position', b.attributes.position); q.setAttribute('uv', b.attributes.uv); q.setIndex(b.index); q.instanceCount = n;
+    for (let i = 0; i < n; i++) { const a = (i + R() * .8) / n * TAU, f = R(), e = bordaR(Math.cos(a), Math.sin(a)), r = e + 9 + f * f * 46, y = terrainH(Math.cos(a) * (e - 1), Math.sin(a) * (e - 1) + ILHA.z); o.set([Math.cos(a) * r, y - 1.2 - R() * 5 - f * 8, Math.sin(a) * r + ILHA.z, 26 + R() * 20 + f * 22], i * 4); o2.set([R(), .42 + R() * .20], i * 2); }
+    q.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); q.setAttribute('e', new THREE.InstancedBufferAttribute(o2, 2));
+    const m = this.nuvens = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: windU, nT: { value: noiseTex }, hor: this.wU.hor, fogD: this.wU.fogD }, vertexShader: `attribute vec4 o;attribute vec2 e;uniform float t,fogD;varying vec2 u,s;varying float a,al;void main(){u=uv;s=e;vec3 p=o.xyz;p.xz+=vec2(sin(t*.031+e.x*40.),cos(t*.027+e.x*63.))*4.;p.y+=sin(t*.11+e.x*50.)*.7;vec4 v=viewMatrix*vec4(p,1.);float d=length(v.xyz);v.xy+=position.xy*o.w*vec2(1.,.40);a=e.y*smoothstep(7.,34.,d)*exp(-d*d*fogD*fogD*.55);al=position.y;gl_Position=a<.004?vec4(2.,2.,2.,1.):projectionMatrix*v;}`, fragmentShader: `uniform sampler2D nT;uniform vec3 hor;uniform float t;varying vec2 u,s;varying float a,al;void main(){vec2 p=u-.5;float d=1.-smoothstep(.10,.5,length(p));if(d<=0.)discard;float n=texture2D(nT,p*vec2(.34,.20)+s*3.7+vec2(t*.0022,0.)).r*.65+texture2D(nT,p*vec2(.9,.5)+s.yx*5.1-vec2(t*.003,0.)).r*.35;float k=d*smoothstep(.30,.72,n+d*.22);gl_FragColor=vec4(mix(hor*1.5,vec3(.20,.17,.38),clamp(al*1.1+n*.75,0.,1.)),k*a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
+    m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 10; this.scene.add(m);
+  }
+});
